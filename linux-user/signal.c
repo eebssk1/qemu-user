@@ -634,6 +634,7 @@ static void signal_table_init(const char *rtsig_map)
     }
 
     host_to_target_signal_table[SIGABRT] = TARGET_SIGABRT;
+//    host_to_target_signal_table[SIGPWR] = TARGET_SIGPWR;
 
     /* Map everything else out-of-bounds. */
     for (hsig = 1; hsig < _NSIG; hsig++) {
@@ -1070,6 +1071,9 @@ static void host_signal_handler(int host_sig, siginfo_t *info, void *puc)
         case SIGFPE:
         case SIGTRAP:
             die_from_signal(info);
+	    break;
+//	case SIGPWR:
+//	    sync_sig = true;
         }
     }
 

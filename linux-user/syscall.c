@@ -2351,6 +2351,22 @@ static abi_long do_setsockopt(int sockfd, int level, int optname,
         }
         break;
 #endif
+    case SOL_PACKET:
+	switch(optname) {
+	case PACKET_AUXDATA:
+	{
+	    if (optlen < sizeof(uint32_t))
+            return -TARGET_EINVAL;
+
+	    if (get_user_u32(val, optval_addr))
+	    return -TARGET_EFAULT;
+	    ret = get_errno(setsockopt(sockfd, level, optname, &val, sizeof(val)));
+	    break;
+	}
+	default:
+	    goto unimplemented;
+	}
+	break;
     case TARGET_SOL_SOCKET:
         switch (optname) {
         case TARGET_SO_RCVTIMEO:
@@ -2705,6 +2721,28 @@ get_timeout:
             if (put_user_u32(len, optlen)) {
                 return -TARGET_EFAULT;
             }
+            break;
+        }
+        case TARGET_SO_PEERGROUPS: {
+            gid_t *groups;
+
+            if (get_user_u32(len, optlen)) {
+                return -TARGET_EFAULT;
+            }
+            if (len < 0) {
+                return -TARGET_EINVAL;
+            }
+            groups = lock_user(VERIFY_WRITE, optval_addr, len, 0);
+            if (!groups) {
+                return -TARGET_EFAULT;
+            }
+            lv = len;
+            ret = get_errno(getsockopt(sockfd, level, SO_PEERGROUPS,
+                                       groups, &lv));
+            if (put_user_u32(lv, optlen)) {
+                ret = -TARGET_EFAULT;
+            }
+            unlock_user(groups, optval_addr, lv);
             break;
         }
         /* Options with 'int' argument.  */

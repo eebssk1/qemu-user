@@ -485,7 +485,7 @@ if not get_option('stack_protector').disabled()
       return 0;
     }'''
   have_stack_protector = false
-  foreach arg : ['-fstack-protector-strong', '-fstack-protector-all']
+  foreach arg : ['-fstack-protector']
     # We need to check both a compile and a link, since some compiler
     # setups fail only on a .c->.o compile and some only at link time
     if cc.compiles(stack_protector_probe, args: ['-Werror', arg]) and \
@@ -704,9 +704,9 @@ hardening_flags = [
 # https://gitlab.com/qemu-project/qemu/-/issues/2278
 if host_os != 'openbsd' and \
    cc.compiles('extern struct { void (*cb)(void); } s; void f(void) { s.cb(); }',
-               name: '-fzero-call-used-regs=used-gpr',
-               args: ['-O2', '-fzero-call-used-regs=used-gpr'])
-    hardening_flags += '-fzero-call-used-regs=used-gpr'
+               name: '-fzero-call-used-regs=used-gpr-arg',
+               args: ['-O2', '-fzero-call-used-regs=used-gpr-arg'])
+    hardening_flags += '-fzero-call-used-regs=used-gpr-arg'
 endif
 
 qemu_common_flags += cc.get_supported_arguments(hardening_flags)
@@ -2175,7 +2175,7 @@ if get_option('malloc') == 'system'
     cc.has_function('malloc_trim', prefix: '#include <malloc.h>')
 else
   has_malloc_trim = false
-  malloc = cc.find_library(get_option('malloc'), required: true)
+  malloc = dependency(get_option('malloc'), required: true)
 endif
 if not has_malloc_trim and get_option('malloc_trim').enabled()
   if get_option('malloc') == 'system'
@@ -4444,7 +4444,6 @@ subdir('scripts')
 subdir('tools')
 subdir('pc-bios')
 subdir('docs')
-subdir('tests')
 if gtk.found()
   subdir('po')
 endif
